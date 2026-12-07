@@ -1,0 +1,33 @@
+# Replaces the chart default (which has no preempt/reclaim actions).
+# Actions run in order each scheduling session (~1s):
+#   enqueue  - admit PodGroups whose minResources fit (Pending -> Inqueue), so pods get created
+#   allocate - place pods; gang plugin only commits if >= minAvailable fit
+#   preempt  - within a queue, higher-priority jobs evict lower-priority ones
+#   reclaim  - across queues, a queue below its deserved share takes back borrowed resources
+#   backfill - fill leftovers with best-effort pods
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: volcano-scheduler-configmap
+  namespace: volcano-system
+data:
+  volcano-scheduler.conf: |
+    actions: "enqueue, allocate, preempt, reclaim, backfill"
+    tiers:
+    - plugins:
+      - name: priority
+      - name: gang
+      - name: conformance
+    - plugins:
+      - name: overcommit
+      - name: drf
+      - name: predicates
+      - name: proportion
+      - name: nodeorder
+      - name: binpack
+        arguments:
+          binpack.weight: 10
+          binpack.cpu: 1
+          binpack.memory: 1
+          binpack.resources: nvidia.com/gpu
+          binpack.resources.nvidia.com/gpu: 5

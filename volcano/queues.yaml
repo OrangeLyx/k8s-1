@@ -1,0 +1,18 @@
+# Two tenants with equal weight. proportion plugin computes each queue's "deserved" share
+# from weight; a queue may borrow idle capacity above deserved (reclaimable: true lets
+# the other team take it back via the reclaim action).
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata: {name: team-a}
+spec:
+  weight: 1
+  reclaimable: true
+  capability: {nvidia.com/gpu: 12, cpu: 20, memory: 16Gi}   # hard ceiling
+---
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata: {name: team-b}
+spec:
+  weight: 1
+  reclaimable: true
+  capability: {nvidia.com/gpu: 12, cpu: 20, memory: 16Gi}
