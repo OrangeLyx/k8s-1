@@ -112,3 +112,18 @@ Events (this run, 06:07:39): `Evict ... Pod is evicted, because of reclaim` x3 o
 - `preempt` (Exp 6) = **within** a queue, by priority. `reclaim` (Exp 5) = **across** queues, by fair share. Both evict; neither migrates.
 - Fairness vs utilization: borrowing (step 1, 3) keeps the cluster at 12/12 when others are idle; reclaim restores fairness when they return. The cost is churn for the borrower, which must tolerate eviction (checkpointing / elastic training). Queues that cannot tolerate it should run inside `guarantee` or set `reclaimable: false`.
 - Caveat: team-b `deserved=6` is also reported in steps 1 and 3 while its request is 0; this is probably a stale gauge (not recomputed for queues without jobs). Not verified.
+
+## Exp 7: Failure drills (`experiments/07-failure-recovery`)
+
+| Fault | How injected | Symptom (`kubectl get pod`) | Key evidence | Root cause → Mitigation → Prevention |
+|---|---|---|---|---|
+| OOMKilled | limit 32Mi, `dd bs=64M` | `OOMKilled`, restarts 2 | `describe` Last State: `Reason: OOMKilled, Exit Code: 137` (128+SIGKILL) | process exceeded **memory limit**, kernel cgroup OOM killer → raise limit / fix memory use → right-size from usage metrics, alert on OOM events |
+| CrashLoopBackOff | app `exit 1` | `Error` ↔ `CrashLoopBackOff` (alternates) | `logs --previous`: `ERROR: checkpoint not found`; exitCode 1 | app bug/config (missing checkpoint) → fix path/config → validate inputs, readiness checks. Use `--previous`: the current container may not have logged yet |
+| ImagePullBackOff | `busybox:no-such-tag-123` | `ImagePullBackOff` | event: `failed to pull ... NotFound` | wrong tag (other causes: private registry auth, rate limits) → fix image → pin images by digest, pre-pull large training images |
+| Node NotReady | `systemctl stop kubelet` on worker3 | node `NotReady` after **47s** | condition `Unknown / NodeStatusUnknown: Kubelet stopped posting node status`; taints `node.kubernetes.io/unreachable:NoSchedule,NoExecute` | heartbeat lost → node-lifecycle controller taints node → pod with `tolerationSeconds: 20` evicted at **68s** (`TaintManagerEviction`) → restart kubelet, node Ready again; fake GPU capacity survived |
+
+Notes
+- Detection order matters: `get pod` (symptom) → `describe pod` (events, last state) → `logs --previous` (app) → `describe node` (node conditions/taints).
+- The first CrashLoop sample hit the `Error` phase of the cycle and `logs --previous` failed during the restart; a rerun sampled during back-off got the logs. Back-off grows exponentially (10s, 20s, ... up to 5 min).
+- Default `tolerationSeconds` for unreachable/not-ready is **300s**: a dead GPU node keeps its pods "Running" for ~5 min + grace period. For training this means a hung job; detect via node conditions + job heartbeat/step metrics, not pod phase.
+- Stopping kubelet ≠ node down: containers kept running on worker3 while the control plane saw it as unreachable. In real clusters this split-brain is why fencing / careful eviction matters for stateful or GPU jobs.

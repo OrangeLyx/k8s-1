@@ -1,0 +1,48 @@
+### 1. OOMKilled: limit 32Mi, process fills a 64M buffer
+  kubectl get pod:
+    oom   0/1   OOMKilled   2 (15s ago)   15s
+  diagnose -> status fields:
+    oom   <none>   OOMKilled   OOMKilled   137   2
+  diagnose -> describe (Last State):
+        Last State:     Terminated
+          Reason:       OOMKilled
+          Exit Code:    137
+          Started:      Sun, 06 Dec 2026 22:44:23 -0800
+          Finished:     Sun, 06 Dec 2026 22:44:23 -0800
+
+### 2. CrashLoopBackOff: app exits 1 on start
+  kubectl get pod:
+    crash   0/1   Error   2 (39s ago)   40s
+  diagnose -> logs --previous:
+    unable to retrieve container logs for containerd://0555ec82342f0fea706b06cb874f462a25851d0b013b9c5ab2e9daa39a3af39e  diagnose -> events:
+    Back-off restarting failed container main in pod crash_e7(bd092b1a-f544-4735-b773-fb05f7e9397e)
+
+### 3. ImagePullBackOff: image tag does not exist
+  kubectl get pod:
+    badimage   0/1   ImagePullBackOff   0     20s
+  diagnose -> events:
+    Failed to pull image "busybox:no-such-tag-123": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/busybox:no-such-tag-123": f
+
+### 4. Node NotReady: stop kubelet on worker3 (containers keep running, heartbeats stop)
+  victim on: ml-lab-worker3
+  kubelet stopped at 22:45:40
+  node NotReady after 47s:
+    ml-lab-worker3   NotReady   <none>   99m   v1.35.8
+  node condition: Unknown NodeStatusUnknown: Kubelet stopped posting node status.
+  taints: node.kubernetes.io/unreachable:NoSchedule node.kubernetes.io/unreachable:NoExecute 
+  victim pod evicted after 68s (taint-based eviction, tolerationSeconds=20)
+    TaintManagerEviction   Marking for deletion Pod e7/victim
+  mitigation: restart kubelet
+  node Ready again after 68s total
+  fake GPU still advertised: 4
+
+### cleanup
+  namespace e7 deleting
+
+### 2 (rerun). CrashLoopBackOff, sampled while in back-off
+  kubectl get pod:
+    crash   0/1   CrashLoopBackOff   1 (13s ago)   15s
+  logs --previous:
+    ERROR: checkpoint not found
+    loading checkpoint /ckpt/step-1000
+  last exit: reason=Error exitCode=1 restarts=1

@@ -29,7 +29,8 @@ make clean     # delete the cluster
 - [x] Exp 4: bin packing (observed in Exp 3B; scoring explained from source)
 - [x] Exp 5: queue fair share & reclaim
 - [x] Exp 6: priority & preemption
-- [ ] Exp 7 (failure drills; Exp 6's debugging of a blocked enqueue is a worked example)
+- [x] Exp 7: failure drills (OOMKilled, CrashLoopBackOff, ImagePullBackOff, Node NotReady)
+- [ ] Prometheus + Grafana dashboard (scheduler metrics already readable via API proxy, see `scripts/queue_stats.py`)
 
 Results: [docs/experiment-results.md](docs/experiment-results.md)
 
