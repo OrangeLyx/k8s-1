@@ -1,0 +1,61 @@
+### e6a: low = 6 x 2 GPU train-low (minAvailable=3), fills 12/12
+  e6a-low  running=6 pending=0
+  submit high = 2 x 2 GPU train-high (minAvailable=2)
+  high job fully Running after 7s
+  e6a-low  running=4 pending=2
+  e6a-high running=2 pending=0
+  podgroups:
+    e6a-high-3ac19515-4294-4b7c-91e0-1ffc234e5d09   Running   2     2
+    e6a-low-6871a3a8-ec28-46a7-8227-47101668f5e7    Running   3     4
+  low vcjob: state=Running running=4 pending=2 retry=
+  preemption-related events:
+  2026-12-07T05:42:14Z   Evict                     volcano                 e6a-low-worker-1                                Pod is evicted, because of preempt
+  2026-12-07T05:42:14Z   FailedScheduling          volcano                 e6a-high-worker-1                               Pod default/e6a-high-worker-1 can possibly be ass
+  2026-12-07T05:42:14Z   FailedScheduling          volcano                 e6a-high-worker-0                               Pod default/e6a-high-worker-0 can possibly be ass
+  2026-12-07T05:42:14Z   Evict                     volcano                 e6a-low-worker-0                                Pod is evicted, because of preempt
+  2026-12-07T05:42:16Z   Unschedulable             volcano                 e6a-high-3ac19515-4294-4b7c-91e0-1ffc234e5d09   0/2 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:42:17Z   FailedScheduling          volcano                 e6a-low-worker-1                                pod group is ready, 2 Pending, 3 minAvailable, 4 
+  2026-12-07T05:42:17Z   FailedScheduling          volcano                 e6a-low-worker-0                                pod group is ready, 2 Pending, 3 minAvailable, 4 
+  2026-12-07T05:42:17Z   Unschedulable             volcano                 e6a-high-3ac19515-4294-4b7c-91e0-1ffc234e5d09   0/2 tasks in gang unschedulable: pod group is rea
+
+### e6b: low = 6 x 2 GPU train-low (minAvailable=6), fills 12/12
+  e6b-low  running=6 pending=0
+  submit high = 2 x 2 GPU train-high (minAvailable=2)
+  high job NOT running after 60s
+  e6b-low  running=6 pending=0
+  e6b-high running=0 pending=0
+  podgroups:
+    e6b-high-289e56af-2832-47d4-8971-9fc72d1b36e5   Pending   2     <none>
+    e6b-low-8314bc39-4566-4d1c-88ce-a41df4b038ea    Running   6     6
+  low vcjob: state=Running running=6 pending= retry=
+  preemption-related events:
+  2026-12-07T05:40:28Z   Unschedulable             volcano                 e6b-low-dd53ac45-67e7-4620-91b4-311bade74c91    0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:40:29Z   Unschedulable             volcano                 e6b-low-dd53ac45-67e7-4620-91b4-311bade74c91    0/6 tasks in gang unschedulable: pod group is rea
+  2026-12-07T05:40:56Z   Unschedulable             volcano                 e6b-high-3d1f9b5f-395b-44ac-b6b5-f5f46a90793c   0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:40:56Z   Unschedulable             volcano                 e6b-high-3d1f9b5f-395b-44ac-b6b5-f5f46a90793c   queue resource quota insufficient: insufficient n
+  2026-12-07T05:42:26Z   Unschedulable             volcano                 e6b-low-8314bc39-4566-4d1c-88ce-a41df4b038ea    0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:42:27Z   Unschedulable             volcano                 e6b-low-8314bc39-4566-4d1c-88ce-a41df4b038ea    0/6 tasks in gang unschedulable: pod group is rea
+  2026-12-07T05:42:53Z   Unschedulable             volcano                 e6b-high-289e56af-2832-47d4-8971-9fc72d1b36e5   0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:42:53Z   Unschedulable             volcano                 e6b-high-289e56af-2832-47d4-8971-9fc72d1b36e5   queue resource quota insufficient: insufficient n
+  high podgroup conditions:
+
+### e6c: same as e6b, but team-a capability raised to 24 GPU so the queue quota check passes
+### e6c: low = 6 x 2 GPU train-low (minAvailable=6), fills 12/12
+  e6c-low  running=6 pending=0
+  submit high = 2 x 2 GPU train-high (minAvailable=2)
+  high job NOT running after 60s
+  e6c-low  running=6 pending=0
+  e6c-high running=0 pending=0
+  podgroups:
+    e6c-high-fc48fe5d-eb82-4c40-a366-fd4d63ed50cb   Pending   2     <none>
+    e6c-low-6d2830c7-5b31-48c5-a46a-9b54e24d80fd    Running   6     6
+  low vcjob: state=Running running=6 pending= retry=
+  preemption-related events:
+  2026-12-07T05:43:43Z   Unschedulable             volcano                 e6c-low-6d2830c7-5b31-48c5-a46a-9b54e24d80fd    0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:43:44Z   Unschedulable             volcano                 e6c-low-6d2830c7-5b31-48c5-a46a-9b54e24d80fd    0/6 tasks in gang unschedulable: pod group is rea
+  2026-12-07T05:44:10Z   Unschedulable             volcano                 e6c-high-fc48fe5d-eb82-4c40-a366-fd4d63ed50cb   queue resource quota insufficient: insufficient n
+  2026-12-07T05:44:10Z   Unschedulable             volcano                 e6c-high-fc48fe5d-eb82-4c40-a366-fd4d63ed50cb   0/0 tasks in gang unschedulable: pod group is not
+  high podgroup conditions:
+  (team-a capability restored to 12)
+
+### cleanup done

@@ -60,3 +60,32 @@ Training job = 4 workers x 2 GPU (8 GPU). A blocker job (3 x 2 GPU) leaves room 
 - PodGroup phases: `Pending` (not admitted by `enqueue`, **pods not even created**) → `Inqueue` (admitted, pods created, waiting for `allocate`) → `Running`.
 - Why B's PodGroup was admitted (Inqueue) with only 6 free GPUs but C's vy was not (Pending) with 4 free: consistent with the `overcommit` plugin admitting when `minResources <= total x 1.2 (default factor) - used`: B: 14.4 - 6 = 8.4 >= 8 → admit; C: 14.4 - 8 = 6.4 < 8 → hold.
 - Gang solves "all or nothing" but not starvation: a large gang job can wait forever behind a stream of small jobs. Mitigations: priority, queue reservation / backfill policies, job timeouts.
+
+## Exp 6: Priority & preemption (`experiments/06-preemption`)
+
+Low-priority vcjob (6 x 2 GPU, `train-low`) fills 12/12 GPUs in queue team-a; then a high-priority vcjob (2 x 2 GPU, `train-high`, minAvailable 2) is submitted to the same queue.
+
+### Run 1 (`output-before-fix.txt`): no preemption at all
+- Symptom: high job PodGroup stuck `Pending`, **0 pods created**, no Evict events, in both 6a and 6b.
+- Event: `resource in cluster is overused: overused nvidia.com/gpu`.
+- Root cause: `preempt` only acts on jobs already admitted (`Inqueue`). The `enqueue` action asks every plugin's JobEnqueueableFn; `overcommit` (`overcommit.go:91`) admits only if `minResources <= total x factor - used` = 12 x 1.2 - 12 = 2.4 < 4 GPUs. The preemptor never entered the queue, so there was nothing to preempt *for*.
+- Fix: `overcommit-factor: 2.0` in `volcano/scheduler-config.yaml` (24 - 12 = 12 >= 4). Hot-reloaded, no restart.
+
+### Run 2 (`output.txt`), after fix
+
+| Case | Low job | Result |
+|---|---|---|
+| 6a | elastic, minAvailable=3 | ✅ **preempted**: high job fully Running after **7s**; event `Evict: Pod is evicted, because of preempt`; low job 6 → 4 Running (+2 recreated Pending), still >= minAvailable so it keeps training |
+| 6b | strict gang, minAvailable=6 | ❌ not preempted; high PodGroup `Pending`, event `queue resource quota insufficient` |
+| 6c | 6b + queue capability 24 | ❌ same as 6b (test design flaw, see below) |
+
+### Root cause analysis
+- **Layer 1, admission (`proportion.go:435`)**: `minReq + allocated + inqueue - elastic <= realCapability`. `elastic` = resources a job holds above its minAvailable (the part that may be taken away).
+  6a: 4 + 12 - 6 = 10 <= 12 → admit. 6b: 4 + 12 - 0 = 16 > 12 → reject.
+- **6c flaw**: `realCapability = min(capability, cluster total - other queues' guarantee)` (`proportion.go:137-142`), so raising capability above 12 changes nothing. Gang's own protection could not be isolated by experiment.
+- **Layer 2, victim selection (`gang.go:113-118`, source-level evidence)**: a task is a victim only while `job ready tasks > MinAvailable`. A strict gang (min = replicas) never loses a pod to preemption, because losing one would break the whole job and waste every GPU it holds.
+- Takeaway: in Volcano, **preemptibility is designed through minAvailable**. Elastic jobs (min < replicas) donate their surplus; strict gangs are protected and the urgent job waits.
+
+### Production notes
+- Evicted pods get SIGTERM, then SIGKILL after `terminationGracePeriodSeconds` (2s here). Real LLM jobs must checkpoint on SIGTERM or periodically, and the grace period must cover the checkpoint write time; otherwise all progress since the last checkpoint is lost.
+- Preempting **one rank** of a synchronous data-parallel job usually stalls all ranks (NCCL collective hangs). Elastic preemption only makes sense for frameworks that can shrink (e.g. torchrun elastic / Horovod elastic); otherwise preempt whole jobs.

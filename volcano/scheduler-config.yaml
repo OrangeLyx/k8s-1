@@ -20,6 +20,11 @@ data:
       - name: conformance
     - plugins:
       - name: overcommit
+        arguments:
+          # enqueue admits a job only if minResources <= total*factor - allocated.
+          # Default 1.2 blocks a high-priority job from even entering Inqueue when the
+          # cluster is full, so `preempt` never sees it (found in Exp 6). 2.0 lets it queue.
+          overcommit-factor: 2.0
       - name: drf
       - name: predicates
       - name: proportion

@@ -1,0 +1,35 @@
+### e6a: low = 6 x 2 GPU train-low (minAvailable=3), fills 12/12
+  e6a-low  running=6 pending=0
+  submit high = 2 x 2 GPU train-high (minAvailable=2)
+  high job NOT running after 60s
+  e6a-low  running=6 pending=0
+  e6a-high running=0 pending=0
+  podgroups:
+    e6a-high-ae751bba-a763-4afa-b807-b96769d2d90d   Pending   2     <none>
+    e6a-low-cff8b30c-ed28-4a58-9549-c30dfd9fcb54    Running   3     6
+  low vcjob: state=Running running=6 pending= retry=
+  preemption-related events:
+  2026-12-07T05:36:44Z   Unschedulable             volcano                 e6a-low-cff8b30c-ed28-4a58-9549-c30dfd9fcb54    0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:36:45Z   Unschedulable             volcano                 e6a-low-cff8b30c-ed28-4a58-9549-c30dfd9fcb54    0/6 tasks in gang unschedulable: pod group is rea
+  2026-12-07T05:37:11Z   Unschedulable             volcano                 e6a-high-ae751bba-a763-4afa-b807-b96769d2d90d   0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:37:11Z   Unschedulable             volcano                 e6a-high-ae751bba-a763-4afa-b807-b96769d2d90d   resource in cluster is overused: overused nvidia.
+  high podgroup conditions:
+
+### e6b: low = 6 x 2 GPU train-low (minAvailable=6), fills 12/12
+  e6b-low  running=6 pending=0
+  submit high = 2 x 2 GPU train-high (minAvailable=2)
+  high job NOT running after 60s
+  e6b-low  running=6 pending=0
+  e6b-high running=0 pending=0
+  podgroups:
+    e6b-high-6e465fd8-c3d6-426a-8870-ca71ca5401d5   Pending   2     <none>
+    e6b-low-3f0ced98-182d-46ec-857a-d7a9a21fa45c    Running   6     6
+  low vcjob: state=Running running=6 pending= retry=
+  preemption-related events:
+  2026-12-07T05:37:57Z   Unschedulable             volcano                 e6b-low-3f0ced98-182d-46ec-857a-d7a9a21fa45c    0/0 tasks in gang unschedulable: pod group is not
+  2026-12-07T05:37:59Z   Unschedulable             volcano                 e6b-low-3f0ced98-182d-46ec-857a-d7a9a21fa45c    0/6 tasks in gang unschedulable: pod group is rea
+  2026-12-07T05:38:25Z   Unschedulable             volcano                 e6b-high-6e465fd8-c3d6-426a-8870-ca71ca5401d5   resource in cluster is overused: overused nvidia.
+  2026-12-07T05:38:25Z   Unschedulable             volcano                 e6b-high-6e465fd8-c3d6-426a-8870-ca71ca5401d5   0/0 tasks in gang unschedulable: pod group is not
+  high podgroup conditions:
+
+### cleanup done
