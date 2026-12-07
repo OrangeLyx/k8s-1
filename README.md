@@ -27,8 +27,9 @@ make clean     # delete the cluster
 - [x] Exp 2: resource contention
 - [x] Exp 3: gang scheduling
 - [x] Exp 4: bin packing (observed in Exp 3B; scoring explained from source)
+- [x] Exp 5: queue fair share & reclaim
 - [x] Exp 6: priority & preemption
-- [ ] Exp 5, 7
+- [ ] Exp 7 (failure drills; Exp 6's debugging of a blocked enqueue is a worked example)
 
 Results: [docs/experiment-results.md](docs/experiment-results.md)
 

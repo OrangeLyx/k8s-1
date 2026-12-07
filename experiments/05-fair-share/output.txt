@@ -1,0 +1,33 @@
+### 1. team-a alone: elastic 6 x 2 GPU (minAvailable=2)
+  e5-a running=6  (borrowing idle capacity)
+  team-a   gpu request=12000 deserved=12000 allocated=12000 share=1.00
+  team-b   gpu request=0 deserved=6000 allocated=0 share=1.00
+
+### 2. team-b arrives: strict gang 3 x 2 GPU (minAvailable=3)
+  e5-b fully Running after 6s
+  e5-a running=3   e5-b running=3
+  team-a   gpu request=12000 deserved=6000 allocated=6000 share=1.00
+  team-b   gpu request=6000 deserved=6000 allocated=6000 share=1.00
+  eviction events:
+    2026-12-07T06:07:01Z   Evict                     e5-a-0feac7c3-5b71-4a81-b825-63048f6201e1       reclaim
+    2026-12-07T06:07:01Z   Evict                     e5-a-worker-4                                   Pod is evicted, because of reclaim
+    2026-12-07T06:07:01Z   Evict                     e5-a-worker-1                                   Pod is evicted, because of reclaim
+    2026-12-07T06:07:01Z   Evict                     e5-a-worker-5                                   Pod is evicted, because of reclaim
+    2026-12-07T06:07:39Z   Evict                     e5-a-81769983-b902-4491-a8e5-bccbc3cfd8f2       reclaim
+    2026-12-07T06:07:39Z   Evict                     e5-a-worker-3                                   Pod is evicted, because of reclaim
+    2026-12-07T06:07:39Z   Evict                     e5-a-worker-1                                   Pod is evicted, because of reclaim
+    2026-12-07T06:07:39Z   Evict                     e5-a-worker-0                                   Pod is evicted, because of reclaim
+  placement:
+    e5-a-worker-2   team-a   ml-lab-worker2
+    e5-a-worker-4   team-a   ml-lab-worker3
+    e5-a-worker-5   team-a   ml-lab-worker3
+    e5-b-worker-0   team-b   ml-lab-worker
+    e5-b-worker-1   team-b   ml-lab-worker
+    e5-b-worker-2   team-b   ml-lab-worker2
+
+### 3. team-b finishes -> does team-a grow back?
+  e5-a running=6
+  team-a   gpu request=12000 deserved=12000 allocated=12000 share=1.00
+  team-b   gpu request=0 deserved=6000 allocated=0 share=1.00
+
+### cleanup done

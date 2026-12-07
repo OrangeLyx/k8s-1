@@ -89,3 +89,26 @@ Low-priority vcjob (6 x 2 GPU, `train-low`) fills 12/12 GPUs in queue team-a; th
 ### Production notes
 - Evicted pods get SIGTERM, then SIGKILL after `terminationGracePeriodSeconds` (2s here). Real LLM jobs must checkpoint on SIGTERM or periodically, and the grace period must cover the checkpoint write time; otherwise all progress since the last checkpoint is lost.
 - Preempting **one rank** of a synchronous data-parallel job usually stalls all ranks (NCCL collective hangs). Elastic preemption only makes sense for frameworks that can shrink (e.g. torchrun elastic / Horovod elastic); otherwise preempt whole jobs.
+
+## Exp 5: Queue fair share & reclaim (`experiments/05-fair-share`)
+
+Queues team-a / team-b, weight 1:1, `reclaimable: true`. Numbers below are from Volcano scheduler metrics
+(`volcano_queue_{request,deserved,allocated}_scalar_resources`, values in milli-units: 12000 = 12 GPUs),
+read through the API server service proxy and parsed by `scripts/queue_stats.py`.
+
+| Step | team-a (elastic 6x2, min 2) | team-b (strict 3x2, min 3) |
+|---|---|---|
+| 1. team-a alone | request 12, **deserved 12**, allocated 12 (borrows the idle half) | request 0 |
+| 2. team-b submits | deserved drops to **6**; 3 pods evicted by `reclaim`; allocated **6** | request 6, deserved 6, allocated **6**, fully Running after **6s** |
+| 3. team-b deleted | grows back to 6 Running, allocated 12 | – |
+
+Events (this run, 06:07:39): `Evict ... Pod is evicted, because of reclaim` x3 on e5-a workers + PodGroup event `reclaim`.
+(Events at 06:07:01 are from an earlier run whose metrics print failed; events outlive pods with the same names.)
+
+**Root cause / mechanism**
+- `proportion` computes each queue's **deserved** share by weight, capped by the queue's request: alone, team-a deserves all it asks for (12); once team-b has demand, 12 GPUs split 1:1 → 6 / 6.
+- `reclaim` action: for a queue *below* deserved with pending work (team-b), evict tasks from queues *above* deserved (team-a) that are `reclaimable`. It stopped at exactly 3 evictions = team-a back to its deserved 6.
+- Victims also pass gang's check (`ready > minAvailable`): team-a had 6 ready, min 2, so up to 4 could be taken; reclaim only needed 3. A strict-gang team-a job would not have been reclaimable (same protection as Exp 6b).
+- `preempt` (Exp 6) = **within** a queue, by priority. `reclaim` (Exp 5) = **across** queues, by fair share. Both evict; neither migrates.
+- Fairness vs utilization: borrowing (step 1, 3) keeps the cluster at 12/12 when others are idle; reclaim restores fairness when they return. The cost is churn for the borrower, which must tolerate eviction (checkpointing / elastic training). Queues that cannot tolerate it should run inside `guarantee` or set `reclaimable: false`.
+- Caveat: team-b `deserved=6` is also reported in steps 1 and 3 while its request is 0; this is probably a stale gauge (not recomputed for queues without jobs). Not verified.
