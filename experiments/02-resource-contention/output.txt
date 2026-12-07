@@ -1,0 +1,40 @@
+### 2a. fill: 3 workers x 3 GPU (only one 3-GPU pod fits per 4-GPU node)
+e2-fill-0-dtwgr   Running   ml-lab-worker
+e2-fill-1-fnzhf   Running   ml-lab-worker3
+e2-fill-2-zgbl7   Running   ml-lab-worker2
+  ml-lab-worker   gpu requested/alloc: 3/4
+  ml-lab-worker2  gpu requested/alloc: 3/4
+  ml-lab-worker3  gpu requested/alloc: 3/4
+  -> free GPUs in cluster: 3 (1 per node)
+
+### 2b. fragmentation: 1 worker x 2 GPU while 3 GPUs are free
+e2-big-0-st8nf   Pending   <none>
+  FailedScheduling: 0/4 nodes are available: 1 node(s) had untolerated taint(s), 3 Insufficient nvidia.com/gpu. no new claims to deallocate, preemption: 0/4 nodes are available: 1 Preemption is not helpful for scheduling, 3 No preemption victims found for incoming pod.
+
+### 2c. same 3 free GPUs, but as 3 x 1-GPU pods -> fits
+e2-small-0-7vrbs   Running   ml-lab-worker2
+e2-small-1-rjzq4   Running   ml-lab-worker3
+e2-small-2-657vh   Running   ml-lab-worker
+  ml-lab-worker   gpu requested/alloc: 4/4
+  ml-lab-worker2  gpu requested/alloc: 4/4
+  ml-lab-worker3  gpu requested/alloc: 4/4
+
+### 2d. cluster full on requests: one more 1-GPU pod
+e2-more-0-tgcpk   Pending   <none>
+  FailedScheduling: 0/4 nodes are available: 1 node(s) had untolerated taint(s), 3 Insufficient nvidia.com/gpu. no new claims to deallocate, preemption: 0/4 nodes are available: 1 Preemption is not helpful for scheduling, 3 No preemption victims found for incoming pod.
+
+### 2e. actual utilization of the 'full' cluster (docker stats on node containers)
+ml-lab-worker	CPU 3.79%	MEM 211.6MiB / 7.653GiB
+ml-lab-worker2	CPU 2.63%	MEM 207MiB / 7.653GiB
+ml-lab-worker3	CPU 2.59%	MEM 212.3MiB / 7.653GiB
+  vs requested CPU per node:
+  ml-lab-worker   300m (3%)
+  ml-lab-worker2  300m (3%)
+  ml-lab-worker3  300m (3%)
+
+### 2f. CPU: one pod asking 11 CPU (cluster total allocatable = 30, max per node = 10)
+e2-cpu-0-2rq8z   Pending   <none>
+  FailedScheduling: 0/4 nodes are available: 1 node(s) had untolerated taint(s), 3 Insufficient cpu. no new claims to deallocate, preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.
+
+### cleanup
+jobs deleted

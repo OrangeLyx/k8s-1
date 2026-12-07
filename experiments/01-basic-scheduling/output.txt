@@ -1,0 +1,29 @@
+### 1a. default scheduler, 3 workers x 1 GPU (no constraints)
+e1-spread-0-n2tfm   Running   ml-lab-worker
+e1-spread-1-q7wk4   Running   ml-lab-worker2
+e1-spread-2-t9bx9   Running   ml-lab-worker
+
+### 1b. required node affinity zone=c
+e1-affinity-0-h68ng   Running   ml-lab-worker3
+e1-affinity-1-pxklz   Running   ml-lab-worker3
+
+### 1c. taint worker3 (zone=c) NoSchedule, then submit 3 more workers without toleration
+e1-taint-0-5wvt5   Running   ml-lab-worker2
+e1-taint-1-dxtvm   Running   ml-lab-worker2
+e1-taint-2-kzg7z   Running   ml-lab-worker
+(pods already on worker3 keep running: NoSchedule does not evict, NoExecute would)
+e1-affinity-0-h68ng   Running   ml-lab-worker3
+e1-affinity-1-pxklz   Running   ml-lab-worker3
+
+### 1d. GPU accounting per node (requests, not usage)
+ml-lab-worker     nvidia.com/gpu     3           3
+ml-lab-worker2    nvidia.com/gpu     3           3
+ml-lab-worker3    nvidia.com/gpu     2           2
+
+### 1e. the three scheduler phases, seen from one pod
+Scheduled   <none>    Successfully assigned default/e1-taint-0-5wvt5 to ml-lab-worker2
+Pulled      kubelet   Container image "busybox:1.36" already present on machine and can be accessed by the pod
+Created     kubelet   Container created
+
+### cleanup
+jobs deleted, taint removed

@@ -23,4 +23,14 @@ make clean     # delete the cluster
 ## Progress
 - [x] Phase 1: Kind multi-node cluster
 - [x] Phase 2: Volcano (fake `nvidia.com/gpu: 4` per worker, queues team-a/team-b, preempt+reclaim enabled)
-- [ ] Experiments 1–7
+- [x] Exp 1: basic scheduling
+- [x] Exp 2: resource contention
+- [ ] Exp 3–7
+
+Results: [docs/experiment-results.md](docs/experiment-results.md)
+
+## Workload generator
+```bash
+python3 workloads/generator.py --name j1 --team team-a --workers 4 --gpu 1 \
+  --scheduler volcano --priority train-low --duration 300 | kubectl apply -f -
+```
