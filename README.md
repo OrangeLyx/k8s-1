@@ -32,7 +32,7 @@ make clean     # delete the cluster
 - [x] Exp 7: failure drills (OOMKilled, CrashLoopBackOff, ImagePullBackOff, Node NotReady)
 - [ ] Prometheus + Grafana dashboard (scheduler metrics already readable via API proxy, see `scripts/queue_stats.py`)
 
-Results: [docs/experiment-results.md](docs/experiment-results.md)
+Results: [docs/experiment-results.md](docs/experiment-results.md) · Interview prep: [docs/interview-cheatsheet.md](docs/interview-cheatsheet.md)
 
 ## Workload generator
 ```bash
