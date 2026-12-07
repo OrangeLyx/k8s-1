@@ -39,3 +39,24 @@ Cluster: Kind, K8s 1.35.8, 3 workers, each `cpu: 10`, `nvidia.com/gpu: 4` (fake 
 - `No preemption victims found`: all pods had equal (zero) priority, so default-scheduler preemption had nothing lower to evict.
 
 **Mitigation ideas (to be tested in Exp 3–6)**: bin packing to keep whole nodes free for big jobs; gang scheduling so a partially placed job does not hold GPUs; queues/quotas so one team cannot fill the cluster; priority + preemption for urgent jobs.
+
+## Exp 3: Gang scheduling (`experiments/03-gang-scheduling`)
+
+Training job = 4 workers x 2 GPU (8 GPU). A blocker job (3 x 2 GPU) leaves room for exactly 3 workers.
+
+| Case | Expected | Actual |
+|---|---|---|
+| A. default scheduler + blocker | 3 Running, 1 Pending, GPUs held | 3 Running / 1 Pending; **6 GPUs held by a job that cannot train** (cluster 12/12 allocated) ✅ |
+| A. release blocker | last worker starts | all 4 Running after 4s |
+| B. Volcano gang + blocker | 0 bound, wait | 0 Running, **0 GPUs held**; PodGroup `Inqueue`, condition `Unschedulable / NotEnoughResources: 1 Pending, 3 Pipelined, 4 minAvailable` ✅ |
+| B. release blocker | all 4 start together | all 4 Running after 4s, **identical startTime**, packed on 2 nodes (binpack) ✅ |
+| C. two 4x2 jobs, default | possible deadlock (e.g. 3+3) | **no deadlock this run**: dx got 4/4, dy got 2/4 (2 Pending) and holds 4 GPUs it cannot use |
+| C. two 4x2 jobs, Volcano | one runs, the other waits whole | vx 4/4 Running; vy PodGroup **`Pending`, 0 pods created** |
+
+**Root cause / notes**
+- Default kube-scheduler schedules **pod by pod**; it has no notion that 4 pods belong to one job. Partial placement holds GPUs while the job (which needs every rank for NCCL/rendezvous) cannot make progress.
+- C is **race-dependent**: pods of both jobs are interleaved in one scheduling queue. This run dx happened to place all 4 first; a 3+3 split would be a true deadlock (both jobs stuck forever, 12/12 GPUs allocated, 0 training). Even here dy's 2 running pods hold 4 GPUs for nothing.
+- Volcano's gang plugin: in the `allocate` action, tasks are placed tentatively (`Pipelined` = reserved in the session, not bound). The job is only **committed (bound)** if `ready tasks >= minAvailable`; otherwise the whole statement is **discarded**, so nothing is bound.
+- PodGroup phases: `Pending` (not admitted by `enqueue`, **pods not even created**) → `Inqueue` (admitted, pods created, waiting for `allocate`) → `Running`.
+- Why B's PodGroup was admitted (Inqueue) with only 6 free GPUs but C's vy was not (Pending) with 4 free: consistent with the `overcommit` plugin admitting when `minResources <= total x 1.2 (default factor) - used`: B: 14.4 - 6 = 8.4 >= 8 → admit; C: 14.4 - 8 = 6.4 < 8 → hold.
+- Gang solves "all or nothing" but not starvation: a large gang job can wait forever behind a stream of small jobs. Mitigations: priority, queue reservation / backfill policies, job timeouts.

@@ -1,0 +1,35 @@
+### A. default scheduler: blocker 6 GPU, then train 4 x 2 GPU
+  e3-other   pods=3 running=3 pending=0
+  e3-def     pods=4 running=3 pending=1
+  GPUs held by running pods: {'e3-def': 6, 'e3-other': 6} total 12 / 12
+  pending worker reason: 0/4 nodes are available: 1 node(s) had untolerated taint(s), 3 Insufficient nvid
+
+  -> 6 GPUs allocated to a job that cannot start training (needs all 4 ranks). Releasing blocker...
+  all 4 workers of e3-def Running after 4s
+
+### B. volcano gang (minAvailable=4): blocker 6 GPU, then train 4 x 2 GPU
+  e3-other   pods=3 running=3 pending=0
+  e3-vc      pods=4 running=0 pending=4
+  GPUs held by running pods: {'e3-other': 6} total 6 / 12
+  podgroup: phase=Inqueue minMember=4 running=
+  podgroup conditions: [Unschedulable] NotEnoughResources: 4/4 tasks in gang unschedulable: pod group is not ready, 1 Pending, 3 Pipelined, 4 minAvailable; Pending: 1 Unschedulable. Node: e3-vc-worker-3: 0/4 nodes are unava
+  -> 0 GPUs wasted: nothing bound until all 4 fit. Releasing blocker...
+  all 4 workers of e3-vc Running after 4s
+e3-vc-worker-0   ml-lab-worker2   2026-12-07T05:26:24Z
+e3-vc-worker-1   ml-lab-worker2   2026-12-07T05:26:24Z
+e3-vc-worker-2   ml-lab-worker    2026-12-07T05:26:24Z
+e3-vc-worker-3   ml-lab-worker    2026-12-07T05:26:24Z
+
+### C. deadlock: two 4 x 2 GPU jobs (16 GPU demand, 12 GPU supply)
+  -- default scheduler
+  e3-dx      pods=4 running=4 pending=0
+  e3-dy      pods=4 running=2 pending=2
+  GPUs held by running pods: {'e3-dx': 8, 'e3-dy': 4} total 12 / 12
+  -- volcano
+  e3-vx      pods=4 running=4 pending=0
+  e3-vy      pods=0 running=0 pending=0
+  GPUs held by running pods: {'e3-vx': 8} total 8 / 12
+  e3-vx-07bcde42-ae8b-4caa-9e27-67d8288a2152   Running   4     4
+  e3-vy-a5f8d298-70b5-4234-850f-022a8c11e75a   Pending   4     <none>
+
+### cleanup done

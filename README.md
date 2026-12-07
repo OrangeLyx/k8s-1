@@ -25,7 +25,8 @@ make clean     # delete the cluster
 - [x] Phase 2: Volcano (fake `nvidia.com/gpu: 4` per worker, queues team-a/team-b, preempt+reclaim enabled)
 - [x] Exp 1: basic scheduling
 - [x] Exp 2: resource contention
-- [ ] Exp 3–7
+- [x] Exp 3: gang scheduling
+- [ ] Exp 4–7
 
 Results: [docs/experiment-results.md](docs/experiment-results.md)
 
