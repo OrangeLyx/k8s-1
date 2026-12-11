@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Print per-queue GPU request/deserved/allocated/share from Volcano scheduler metrics (read on stdin).
+"""从 Volcano 调度器指标（从标准输入读取）中，打印每个队列的 GPU 申请量 / 应得份额 / 已分配量 / 份额比例。
 
-Usage:
+用法：
   kubectl get --raw /api/v1/namespaces/volcano-system/services/volcano-scheduler-service:8080/proxy/metrics \
     | python3 scripts/queue_stats.py
 """

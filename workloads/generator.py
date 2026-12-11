@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Generate simulated distributed-training jobs as JSON manifests (pipe to `kubectl apply -f -`).
+"""生成模拟的分布式训练任务，输出 JSON 格式的清单（通过管道交给 `kubectl apply -f -`）。
 
-Two backends so experiments can compare schedulers on the *same* workload shape:
-  --scheduler default  -> batch/v1 Indexed Job: N independent pods, no gang semantics
-  --scheduler volcano  -> batch.volcano.sh Job: N pods in one PodGroup (gang via minAvailable)
+支持两种后端，便于用*相同*的任务形态对比两个调度器：
+  --scheduler default  -> batch/v1 Indexed Job：N 个互相独立的 Pod，没有 gang 语义
+  --scheduler volcano  -> batch.volcano.sh Job：N 个 Pod 属于同一个 PodGroup（通过 minAvailable 实现 gang）
 
-Each worker "trains" by sleeping for --duration seconds while holding its requests,
-which is all the scheduler cares about (it schedules on requests, not real usage).
+每个 worker 通过 sleep --duration 秒来"训练"，期间一直占着它申请的资源，
+这正是调度器唯一关心的东西（调度依据的是 requests，而不是实际使用量）。
 
-Example:
+示例：
   python3 workloads/generator.py --name a1 --team team-a --workers 4 --gpu 1 \
       --scheduler volcano --priority train-low --duration 300 | kubectl apply -f -
 """
@@ -21,7 +21,7 @@ import json
 def container(a):
     res = {"cpu": a.cpu, "memory": a.mem}
     if a.gpu:
-        res["nvidia.com/gpu"] = a.gpu  # extended resource: requests must equal limits
+        res["nvidia.com/gpu"] = a.gpu  # 扩展资源：requests 必须等于 limits
     script = (
         'echo "job=$JOB team=$TEAM rank=${RANK:-$VC_TASK_INDEX} node=$NODE start $(date +%T)"; '
         f"sleep {a.duration}; echo done"
@@ -35,7 +35,7 @@ def container(a):
             {"name": "TEAM", "value": a.team},
             {"name": "NODE", "valueFrom": {"fieldRef": {"fieldPath": "spec.nodeName"}}},
         ],
-        "resources": {"requests": dict(res), "limits": dict(res)},  # Guaranteed QoS
+        "resources": {"requests": dict(res), "limits": dict(res)},  # Guaranteed QoS 等级
     }
 
 
@@ -92,22 +92,22 @@ def volcano_job(a):
         },
     }
     if a.priority:
-        job["spec"]["priorityClassName"] = a.priority  # job-level priority used by preempt/order
+        job["spec"]["priorityClassName"] = a.priority  # 任务级优先级，用于抢占和排序
     return job
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--name", required=True)
-    p.add_argument("--team", default="team-a", help="also the Volcano queue name")
+    p.add_argument("--team", default="team-a", help="团队名，同时也是 Volcano 队列名")
     p.add_argument("--workers", type=int, default=1)
-    p.add_argument("--gpu", type=int, default=1, help="fake nvidia.com/gpu per worker")
+    p.add_argument("--gpu", type=int, default=1, help="每个 worker 申请的伪造 nvidia.com/gpu 数量")
     p.add_argument("--cpu", default="100m")
     p.add_argument("--mem", default="32Mi")
-    p.add_argument("--priority", default="", help="PriorityClass name, e.g. train-low")
-    p.add_argument("--duration", type=int, default=600, help="seconds each worker runs")
+    p.add_argument("--priority", default="", help="PriorityClass 名称，例如 train-low")
+    p.add_argument("--duration", type=int, default=600, help="每个 worker 运行的秒数")
     p.add_argument("--scheduler", choices=["default", "volcano"], default="volcano")
-    p.add_argument("--min-available", type=int, default=0, help="gang size (volcano); default = workers")
+    p.add_argument("--min-available", type=int, default=0, help="gang 大小（仅 volcano）；默认等于 workers")
     a = p.parse_args()
     obj = volcano_job(a) if a.scheduler == "volcano" else default_job(a)
     json.dump(obj, sys.stdout, indent=2)

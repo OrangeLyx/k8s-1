@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Exp 6: priority + preemption (Volcano `preempt` action, same queue team-a).
-# Low job fills 12/12 GPUs, then a high-priority job (2 x 2 GPU) arrives.
-#   6a: low job is elastic (6 workers, minAvailable=3)
-#   6b: low job is a strict gang (6 workers, minAvailable=6)
-#   6c: 6b with queue capability raised, to isolate gang's preemption protection
+# 实验 6：优先级 + 抢占（Volcano 的 `preempt` 动作，同一个队列 team-a）。
+# 低优先级任务占满 12/12 张卡，然后提交一个高优先级任务（2 × 2 卡）。
+#   6a：低优先级任务是弹性的（6 个 worker，minAvailable=3）
+#   6b：低优先级任务是严格 gang（6 个 worker，minAvailable=6）
+#   6c：在 6b 基础上调高队列容量上限，试图单独验证 gang 的抢占保护
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 GEN="python3 workloads/generator.py"
@@ -14,7 +14,7 @@ clean()  { kubectl delete vcjob -l app=train --wait=true >/dev/null 2>&1; until 
 evictions(){ kubectl get events --sort-by=.lastTimestamp -o custom-columns='TIME:.lastTimestamp,REASON:.reason,FROM:.source.component,OBJ:.involvedObject.name,MSG:.message' --no-headers \
              | grep -E "$1" | grep -vE 'Scheduled|Pulled|Created|Started|Killing' | tail -8 | cut -c1-170 | sed 's/^/  /'; }
 
-run_case() { # $1=label $2=low minAvailable
+run_case() { # $1=实验标签 $2=低优先级任务的 minAvailable
   clean
   echo "### $1: low = 6 x 2 GPU train-low (minAvailable=$2), fills 12/12"
   $GEN --name ${1}-low --team team-a --workers 6 --gpu 2 --min-available $2 --priority train-low --duration 900 | kubectl apply -f - >/dev/null

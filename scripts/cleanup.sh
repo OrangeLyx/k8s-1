@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Deletes the Kind cluster: removes its 4 Docker containers and all state in it.
+# 删除 kind 集群：移除它的 4 个 Docker 容器以及集群中的所有数据。
 set -euo pipefail
 kind delete cluster --name ml-lab

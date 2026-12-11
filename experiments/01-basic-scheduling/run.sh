@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Exp 1: default kube-scheduler placement, node affinity, taints/tolerations.
+# 实验 1：默认 kube-scheduler 的摆放、节点亲和性、污点与容忍。
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 GEN="python3 workloads/generator.py"
-# apply is async: the Job controller creates pods later, so wait for them to exist first
+# apply 是异步的：Job controller 稍后才会创建 Pod，所以要先等 Pod 出现
 ready() { until [ "$(kubectl get pods -l job=$1 --no-headers 2>/dev/null | wc -l)" -ge "$2" ]; do sleep 1; done
           kubectl wait --for=condition=Ready pod -l job=$1 --timeout=60s >/dev/null; }
 where() { kubectl get pods -l "job=$1" -o custom-columns='POD:.metadata.name,STATUS:.status.phase,NODE:.spec.nodeName' --no-headers | sort; }

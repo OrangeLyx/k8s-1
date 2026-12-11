@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exp 2: why pods stay Pending. Cluster = 3 workers x 4 fake GPUs = 12 GPUs, 10 CPU allocatable per node.
+# 实验 2：Pod 为什么一直 Pending。集群 = 3 个 worker × 4 张伪造 GPU = 12 张，每台节点可分配 10 核 CPU。
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 GEN="python3 workloads/generator.py"

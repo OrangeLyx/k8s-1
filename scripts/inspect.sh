@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Quick cluster snapshot: nodes, allocatable vs requested, non-running pods, recent warnings.
+# 集群快照：节点、可分配量与已申请量、未正常运行的 Pod、最近的告警事件。
 set -uo pipefail
 kubectl get nodes -L pool,zone
 echo; echo "== Allocated resources per worker =="

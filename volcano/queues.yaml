@@ -1,13 +1,13 @@
-# Two tenants with equal weight. proportion plugin computes each queue's "deserved" share
-# from weight; a queue may borrow idle capacity above deserved (reclaimable: true lets
-# the other team take it back via the reclaim action).
+# 两个权重相同的租户。proportion 插件按权重计算每个队列的"应得份额"（deserved）；
+# 队列可以借用超出应得份额的空闲资源（reclaimable: true 允许
+# 另一个团队通过 reclaim 动作把资源收回）。
 apiVersion: scheduling.volcano.sh/v1beta1
 kind: Queue
 metadata: {name: team-a}
 spec:
   weight: 1
   reclaimable: true
-  capability: {nvidia.com/gpu: 12, cpu: 20, memory: 16Gi}   # hard ceiling
+  capability: {nvidia.com/gpu: 12, cpu: 20, memory: 16Gi}   # 硬上限
 ---
 apiVersion: scheduling.volcano.sh/v1beta1
 kind: Queue

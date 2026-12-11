@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exp 3: gang scheduling. Training job = 4 workers x 2 GPU. A blocker (3 x 2 GPU) leaves room for exactly 3 workers.
+# 实验 3：gang 调度。训练任务 = 4 个 worker × 2 卡。占位任务（3 × 2 卡）占用后，剩余空间正好只能放 3 个 worker。
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 GEN="python3 workloads/generator.py"

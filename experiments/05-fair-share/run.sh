@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Exp 5: queue fair share + reclaim. team-a and team-b weight 1:1 on a 12-GPU cluster.
-#   1) team-a alone: elastic job 6 x 2 GPU (minAvailable=2) borrows the whole cluster
-#   2) team-b arrives: strict gang 3 x 2 GPU (= its deserved 6 GPU)
-#   expected: `reclaim` evicts team-a's borrowed surplus until each queue holds its deserved share
+# 实验 5：队列公平分配 + 资源回收。12 卡集群上，team-a 和 team-b 权重 1:1。
+#   1) 只有 team-a：弹性任务 6 × 2 卡（minAvailable=2），借用整个集群
+#   2) team-b 到来：严格 gang 3 × 2 卡（= 它应得的 6 张卡）
+#   预期：`reclaim` 驱逐 team-a 借用的多余部分，直到每个队列都回到应得份额
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 GEN="python3 workloads/generator.py"

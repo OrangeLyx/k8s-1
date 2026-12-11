@@ -1,10 +1,10 @@
-# Replaces the chart default (which has no preempt/reclaim actions).
-# Actions run in order each scheduling session (~1s):
-#   enqueue  - admit PodGroups whose minResources fit (Pending -> Inqueue), so pods get created
-#   allocate - place pods; gang plugin only commits if >= minAvailable fit
-#   preempt  - within a queue, higher-priority jobs evict lower-priority ones
-#   reclaim  - across queues, a queue below its deserved share takes back borrowed resources
-#   backfill - fill leftovers with best-effort pods
+# 替换 Helm chart 的默认配置（默认配置没有 preempt 和 reclaim 动作）。
+# 每一轮调度（约 1 秒）按顺序执行以下动作：
+#   enqueue  - 准入：minResources 放得下的 PodGroup 从 Pending 变为 Inqueue，随后才创建 Pod
+#   allocate - 分配：为 Pod 选择节点；gang 插件只在放得下的数量 >= minAvailable 时才提交
+#   preempt  - 抢占：同一个队列内，高优先级任务驱逐低优先级任务
+#   reclaim  - 回收：不同队列之间，低于应得份额的队列收回被借走的资源
+#   backfill - 补空：用尽力而为的 Pod 填满剩余资源
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -21,9 +21,9 @@ data:
     - plugins:
       - name: overcommit
         arguments:
-          # enqueue admits a job only if minResources <= total*factor - allocated.
-          # Default 1.2 blocks a high-priority job from even entering Inqueue when the
-          # cluster is full, so `preempt` never sees it (found in Exp 6). 2.0 lets it queue.
+          # enqueue 只在 minResources <= 总量 × 系数 - 已分配 时准入任务。
+          # 默认值 1.2 会在集群满载时，让高优先级任务连 Inqueue 都进不去，
+          # 因此 `preempt` 根本看不到它（实验 6 中发现）。改为 2.0 后可以进入队列。
           overcommit-factor: 2.0
       - name: drf
       - name: predicates

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Exp 7: failure drills. Each: create fault -> detect -> diagnose with basic kubectl.
+# 实验 7：故障演练。每项：制造故障 -> 发现 -> 用基础 kubectl 命令诊断。
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 NS=e7
 kubectl create ns $NS --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-pod() { # name image command [extra json for spec]
+pod() { # 名称 镜像 命令 [追加到 spec 的 JSON]
 cat <<J | kubectl apply -n $NS -f - >/dev/null
 {"apiVersion":"v1","kind":"Pod","metadata":{"name":"$1"},
  "spec":{"terminationGracePeriodSeconds":1,"containers":[{"name":"main","image":"$2","command":["sh","-c","$3"],
@@ -31,7 +31,7 @@ sleep 20; echo "  kubectl get pod:"; kubectl get pod badimage -n $NS --no-header
 echo "  diagnose -> events:"; kubectl get events -n $NS --field-selector involvedObject.name=badimage,reason=Failed -o jsonpath='{.items[0].message}{"\n"}' | cut -c1-160 | sed 's/^/    /'
 
 echo; echo "### 4. Node NotReady: stop kubelet on worker3 (containers keep running, heartbeats stop)"
-# pod pinned to worker3, tolerating not-ready/unreachable for only 20s (default is 300s) so eviction is visible quickly
+# Pod 固定在 worker3 上，对 not-ready/unreachable 只容忍 20 秒（默认 300 秒），这样能很快看到驱逐
 pod victim busybox:1.36 "sleep 3600" ',"nodeSelector":{"zone":"c"},"tolerations":[{"key":"node.kubernetes.io/unreachable","operator":"Exists","effect":"NoExecute","tolerationSeconds":20},{"key":"node.kubernetes.io/not-ready","operator":"Exists","effect":"NoExecute","tolerationSeconds":20}]'
 kubectl wait --for=condition=Ready pod/victim -n $NS --timeout=60s >/dev/null
 echo "  victim on: $(kubectl get pod victim -n $NS -o jsonpath='{.spec.nodeName}')"

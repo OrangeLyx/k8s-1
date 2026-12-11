@@ -1,6 +1,6 @@
-# Pinned to K8s 1.35 (inside Volcano 1.15/1.16 compatibility matrix; 1.37 is not listed).
-# 1 control-plane + 3 workers. Each worker gets a label so experiments can
-# target nodes (node affinity) and we can tell them apart in `kubectl get pods -o wide`.
+# 固定为 K8s 1.35（在 Volcano 1.15/1.16 的兼容列表内；1.37 不在列表中）。
+# 1 个控制节点 + 3 个 worker。每个 worker 带有标签，方便实验按节点调度（节点亲和性），
+# 也方便在 `kubectl get pods -o wide` 中区分。
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: ml-lab

@@ -1,12 +1,12 @@
-# Standard K8s PriorityClasses; Volcano's priority plugin reads them for job ordering and preemption.
+# 标准的 K8s PriorityClass；Volcano 的 priority 插件用它来给任务排序和决定抢占。
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata: {name: train-low}
 value: 100
-description: "Best-effort / experimental training, may be preempted"
+description: "尽力而为 / 实验性训练，可能被抢占"
 ---
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata: {name: train-high}
 value: 1000
-description: "Production training, may preempt train-low"
+description: "生产训练，可以抢占 train-low"

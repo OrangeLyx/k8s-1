@@ -1,11 +1,11 @@
-# Minimal distributed "training" job: 2 workers x 1 fake GPU, gang of 2.
+# 最小的分布式"训练"任务：2 个 worker × 1 张伪造 GPU，gang 大小为 2。
 apiVersion: batch.volcano.sh/v1alpha1
 kind: Job
 metadata: {name: smoke}
 spec:
   schedulerName: volcano
   queue: team-a
-  minAvailable: 2          # gang: both workers or none
+  minAvailable: 2          # gang：两个 worker 要么都启动，要么都不启动
   priorityClassName: train-low
   tasks:
     - name: worker

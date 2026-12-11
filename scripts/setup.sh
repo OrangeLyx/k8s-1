@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 1: create the Kind cluster (idempotent).
+# 阶段 1：创建 kind 集群（可重复执行）。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 docker info >/dev/null 2>&1 || { echo "Docker is not running (open -a Docker)"; exit 1; }
